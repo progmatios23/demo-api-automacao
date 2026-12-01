@@ -1,5 +1,7 @@
 # API + automação — webhook assinado
 
+[![ci](https://github.com/progmatios23/demo-api-automacao/actions/workflows/ci.yml/badge.svg)](https://github.com/progmatios23/demo-api-automacao/actions/workflows/ci.yml)
+
 Serviço mínimo que recebe evento de outro sistema com **HMAC-SHA256**, valida a janela de tempo,
 confere a assinatura antes de interpretar o JSON, evita duplicidade por
 `event_id` e devolve 202 sem segurar o request. É o padrão que uso quando o
