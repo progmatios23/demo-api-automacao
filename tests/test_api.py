@@ -5,6 +5,7 @@ import os
 import time
 
 os.environ["WEBHOOK_SECRET"] = "segredo-de-teste"
+os.environ["ADMIN_TOKEN"] = "admin-de-teste"
 
 from fastapi.testclient import TestClient  # noqa: E402
 
@@ -61,9 +62,14 @@ def test_idempotencia():
     assert enviar(dados).json()["status"] == "duplicado"
 
 
+def test_listar_sem_token_da_403():
+    assert cliente.get("/eventos").status_code == 403
+
+
 def test_listar_por_tipo():
     enviar({"event_id": "evt-5", "tipo": "a", "payload": {}})
     enviar({"event_id": "evt-6", "tipo": "b", "payload": {}})
-    resposta = cliente.get("/eventos", params={"tipo": "b"}).json()
+    resposta = cliente.get("/eventos", params={"tipo": "b"},
+                           headers={"X-Admin-Token": "admin-de-teste"}).json()
     assert resposta["total"] == 1
     assert resposta["itens"][0]["event_id"] == "evt-6"

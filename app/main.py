@@ -1,8 +1,8 @@
-"""Webhook de automação: recebe evento assinado, valida HMAC e enfileira.
+"""Webhook de automação: recebe evento, valida assinatura e enfileira.
 
-Demonstra o padrão que uso em integrações: assinatura verificada antes de ler o
-corpo, idempotência por `event_id` e resposta rápida (o processamento pesado
-fica fora do request).
+Demonstra o padrão que uso em integrações: assinatura verificada antes de
+interpretar o JSON, idempotência por `event_id` e resposta rápida (o
+processamento pesado fica fora do request).
 """
 from __future__ import annotations
 
@@ -16,7 +16,10 @@ from typing import Any
 from fastapi import FastAPI, Header, HTTPException, Request
 from pydantic import BaseModel, Field
 
-SEGREDO = os.getenv("WEBHOOK_SECRET", "dev-secret-nao-use-em-producao")
+SEGREDO = os.getenv("WEBHOOK_SECRET")
+if not SEGREDO:
+    raise RuntimeError("WEBHOOK_SECRET é obrigatório; sem ele o serviço não sobe.")
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN")
 JANELA_SEGUNDOS = int(os.getenv("WEBHOOK_JANELA", "300"))
 MAX_EVENTOS = 500
 
@@ -74,7 +77,10 @@ async def webhook(
 
 
 @app.get("/eventos")
-def listar(limite: int = 20, tipo: str | None = None) -> dict:
+def listar(x_admin_token: str | None = Header(default=None), limite: int = 20,
+           tipo: str | None = None) -> dict:
+    if not ADMIN_TOKEN or not hmac.compare_digest(x_admin_token or "", ADMIN_TOKEN):
+        raise HTTPException(status_code=403, detail="token de administração inválido")
     limite = max(1, min(limite, 100))
     itens = [
         {"event_id": chave, **valor}
